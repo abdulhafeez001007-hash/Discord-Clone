@@ -26,6 +26,3 @@
     "lightningcss-linux-x64-gnu": "*"
   }
 }
-```[cite: 13, 14]
-
-Using `"*"` lets npm resolve the matching Linux x64 binary version during the build without failing on a mismatched version number. Commit and push to `main`, then redeploy on Vercel[cite: 13, 14].
