@@ -2,7 +2,7 @@
   "name": "aether-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "Aether — Production-ready Discord-inspired real-time communication platform",
+  "description": "Aether – Production-ready Discord-inspired real-time communication platform",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -21,5 +21,11 @@
   "devDependencies": {
     "concurrently": "^9.1.2",
     "typescript": "^5.8.2"
+  },
+  "optionalDependencies": {
+    "lightningcss-linux-x64-gnu": "*"
   }
 }
+```[cite: 13, 14]
+
+Using `"*"` lets npm resolve the matching Linux x64 binary version during the build without failing on a mismatched version number. Commit and push to `main`, then redeploy on Vercel[cite: 13, 14].
