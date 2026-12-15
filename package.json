@@ -1,0 +1,25 @@
+{
+  "name": "aether-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aether — Production-ready Discord-inspired real-time communication platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n SHARED,API,WEB -c cyan,magenta,blue \"npm run dev --workspace=@aether/shared\" \"npm run dev --workspace=@aether/api\" \"npm run dev --workspace=@aether/web\"",
+    "build": "npm run build --workspace=@aether/shared && npm run build --workspace=@aether/api && npm run build --workspace=@aether/web",
+    "typecheck": "npm run typecheck --workspace=@aether/shared && npm run typecheck --workspace=@aether/api && npm run typecheck --workspace=@aether/web",
+    "lint": "npm run lint --workspace=@aether/web && npm run lint --workspace=@aether/api",
+    "test": "npm run test --workspace=@aether/shared && npm run test --workspace=@aether/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
