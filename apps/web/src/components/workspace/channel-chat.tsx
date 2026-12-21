@@ -52,6 +52,7 @@ interface ChannelChatProps {
   pinnedModalOpen: boolean;
   onClosePinnedModal: () => void;
   onTargetRead: (targetId: string) => void;
+  onBanned?: (serverId: string, code: 'AUTO_BANNED' | 'USER_BANNED', message: string) => void;
 }
 
 function formatMessageTime(iso: string): string {
@@ -81,6 +82,7 @@ export function ChannelChat({
   pinnedModalOpen,
   onClosePinnedModal,
   onTargetRead,
+  onBanned,
 }: ChannelChatProps) {
   const targetId = target.kind === 'channel' ? target.channel.id : target.conversation.id;
   const isChannel = target.kind === 'channel';
@@ -430,6 +432,15 @@ export function ChannelChat({
       setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
       setTimeout(() => scrollToBottom('smooth'), 20);
     } catch (err) {
+      if (
+        isChannel &&
+        err instanceof ApiRequestError &&
+        err.status === 403 &&
+        (err.code === 'AUTO_BANNED' || err.code === 'USER_BANNED')
+      ) {
+        onBanned?.(target.channel.serverId, err.code, err.message);
+        return;
+      }
       setError(err instanceof ApiRequestError ? err.message : 'Failed to send message.');
     } finally {
       setSending(false);

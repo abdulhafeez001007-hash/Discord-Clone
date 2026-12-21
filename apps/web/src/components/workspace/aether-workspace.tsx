@@ -1236,6 +1236,11 @@ export function AetherWorkspace({ initialEmail }: AetherWorkspaceProps) {
             pinnedModalOpen={pinnedModalOpen}
             onClosePinnedModal={() => setPinnedModalOpen(false)}
             onTargetRead={handleChannelRead}
+            onBanned={(serverId, _code, message) => {
+              setError(message);
+              handleServerRemoved(serverId);
+              router.push('/app');
+            }}
           />
         ) : activeChannel && activeChannel.type === 'voice' ? (
           <div className="flex flex-1 items-center justify-center p-6">

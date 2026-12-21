@@ -23,6 +23,8 @@ import {
   messages,
   profiles,
   reactions,
+  serverBans,
+  serverMembers,
 } from '../../db/schema/index.js';
 import {
   computeChannelPermissions,
@@ -39,6 +41,7 @@ import {
   emitReactionUpdate,
 } from '../../socket/bus.js';
 import { requireConversationMember } from '../dms/dms.service.js';
+import { detectVulgarLanguage } from '../moderation/moderation.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 
 export async function hydrateMessages(
@@ -234,12 +237,72 @@ export async function sendChannelMessage(
   userId: string,
   input: SendMessageInput,
 ): Promise<MessageItem> {
+  const db = getDb();
+
+  // Check ban status first so banned users always receive USER_BANNED
+  const [targetChannel] = await db
+    .select({ id: channels.id, serverId: channels.serverId })
+    .from(channels)
+    .where(eq(channels.id, channelId))
+    .limit(1);
+
+  if (!targetChannel) {
+    throw new AppError('Channel not found', 404, 'CHANNEL_NOT_FOUND');
+  }
+
+  const [existingBan] = await db
+    .select({ id: serverBans.id })
+    .from(serverBans)
+    .where(
+      and(
+        eq(serverBans.serverId, targetChannel.serverId),
+        eq(serverBans.userId, userId),
+      ),
+    )
+    .limit(1);
+
+  if (existingBan) {
+    throw new AppError('You are banned from this server.', 403, 'USER_BANNED');
+  }
+
   const { channel, channelPermissions } = await requireChannelPermission(
     channelId,
     userId,
     PERMISSIONS.SEND_MESSAGES,
   );
-  const db = getDb();
+
+  // Automatic vulgar-language / trash-talk moderation (server channels only, never DMs)
+  const moderation = detectVulgarLanguage(input.content);
+  if (moderation.isVulgar) {
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(serverBans)
+        .values({
+          serverId: channel.serverId,
+          userId,
+          bannedBy: null,
+          reason: `Auto-banned for prohibited language${moderation.matchedWord ? ` (${moderation.matchedWord})` : ''}`,
+        })
+        .onConflictDoNothing({
+          target: [serverBans.serverId, serverBans.userId],
+        });
+
+      await tx
+        .delete(serverMembers)
+        .where(
+          and(
+            eq(serverMembers.serverId, channel.serverId),
+            eq(serverMembers.userId, userId),
+          ),
+        );
+    });
+
+    throw new AppError(
+      'You have been automatically banned from this server for using prohibited language.',
+      403,
+      'AUTO_BANNED',
+    );
+  }
 
   // Enforce slowmode unless user is moderator/admin
   if (
